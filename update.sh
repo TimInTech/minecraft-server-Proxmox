@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cd /opt/minecraft || exit 1
+cd "${MINECRAFT_DIR:-/opt/minecraft}" || exit 1
 
 USER_AGENT="minecraft-server-Proxmox/3.0 (https://github.com/TimInTech/minecraft-server-Proxmox)"
 FILL_API="https://fill.papermc.io/v3/projects/paper"
@@ -35,15 +35,17 @@ if [[ -z "$DOWNLOAD_URL" ]]; then
 fi
 
 echo "Downloading PaperMC build ${LATEST_BUILD}..."
-curl -fL -H "User-Agent: ${USER_AGENT}" --retry 3 --retry-delay 2 -o server.jar "$DOWNLOAD_URL"
+download_tmp=$(mktemp ./server.jar.XXXXXXXX)
+trap 'rm -f -- "$download_tmp"' EXIT
+curl -fL -H "User-Agent: ${USER_AGENT}" --retry 3 --retry-delay 2 -o "$download_tmp" "$DOWNLOAD_URL"
 
-jar_size=$(stat -c '%s' server.jar)
+jar_size=$(stat -c '%s' "$download_tmp")
 if (( jar_size < 5242880 )); then
   echo "ERROR: Downloaded server.jar is too small (${jar_size} bytes). Likely an error page." >&2
   exit 1
 fi
 
-ACTUAL_SHA=$(sha256sum server.jar | awk '{print $1}')
+ACTUAL_SHA=$(sha256sum "$download_tmp" | awk '{print $1}')
 if [[ -n "${EXPECTED_SHA}" && "${EXPECTED_SHA}" != "null" ]]; then
   if [[ "${ACTUAL_SHA}" != "${EXPECTED_SHA}" ]]; then
     echo "ERROR: SHA256 mismatch for PaperMC (expected ${EXPECTED_SHA}, got ${ACTUAL_SHA})" >&2
@@ -53,5 +55,9 @@ if [[ -n "${EXPECTED_SHA}" && "${EXPECTED_SHA}" != "null" ]]; then
 else
   echo "WARNING: No upstream SHA provided; computed: ${ACTUAL_SHA}"
 fi
+
+chmod 0644 "$download_tmp"
+mv -f -- "$download_tmp" server.jar
+trap - EXIT
 
 echo "✅ Update complete to version ${LATEST_VERSION} (build ${LATEST_BUILD})"

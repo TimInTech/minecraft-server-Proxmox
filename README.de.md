@@ -212,7 +212,7 @@ crontab -e
 
 ## ♻ Auto-Update
 
-Java Edition: `update.sh` (erstellt von `setup_minecraft.sh`) lädt den neuesten stabilen PaperMC-Build über die Fill-v3-API mit SHA256- und Größenprüfung.
+Java Edition: `update.sh` (erstellt von `setup_minecraft.sh`) lädt den neuesten stabilen PaperMC-Build über die Fill-v3-API. Es prüft die Downloadgröße und verifiziert den SHA256-Wert, sofern die API einen liefert. Erst nach erfolgreicher Prüfung ersetzt es `server.jar`; bei einem Fehler bleibt die vorhandene JAR erhalten.
 
 ```bash
 cd /opt/minecraft && ./update.sh
