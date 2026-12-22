@@ -13,5 +13,7 @@ jobs:
         run: |
           shopt -s globstar
           shellcheck -S warning \
-            *.sh **/*.sh \
+            **/*.sh \
             || (echo "::error ::Shellcheck failed"; exit 1)
+      - name: Test Paper updates
+        run: bash tests/update.sh

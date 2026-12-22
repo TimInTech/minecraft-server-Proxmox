@@ -1,40 +1,5 @@
-# Minecraft Server on Proxmox – Landingpage
+# Static project guide
 
-Bilingual (German / English) static landingpage for [`TimInTech/minecraft-server-Proxmox`](https://github.com/TimInTech/minecraft-server-Proxmox).
+From web/ run `node build.mjs` with Node 22 or newer. Serve the result locally using `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist`. No package install or browser framework is required. Edit build.mjs for the two translations, site/ for CSS and progressive enhancements and ../assets/island.svg for the original pixel illustration.
 
-Built with React 19, TypeScript, Vite, Tailwind CSS v4, and Radix UI. Zero backend dependencies, fully static, designed for deployment on GitHub Pages.
-
-## 🚀 Local Development
-
-```bash
-# 1. Install dependencies
-pnpm install
-
-# 2. Start local development server (http://localhost:3000)
-pnpm dev
-
-# 3. Run TypeScript type check
-pnpm check
-
-# 4. Create production static build (outputs to dist/)
-pnpm build
-
-# 5. Preview production build locally (http://localhost:4173)
-pnpm preview
-```
-
-## 🌐 Language Structure & i18n
-
-- **English (Default):** `/` or `/minecraft-server-Proxmox/`
-- **German:** `/de` or `/minecraft-server-Proxmox/de`
-- Translation dictionaries are managed centrally under `client/src/i18n/`:
-  - `types.ts` – TypeScript translation schema
-  - `en.ts` – English copy
-  - `de.ts` – German copy
-  - `index.tsx` – React Context Provider & `useTranslation` hook
-
-## 📦 GitHub Pages Deployment
-
-The automated workflow `.github/workflows/pages.yml` triggers on pushes to `main`, installs dependencies with pnpm, builds the static artifact with base path `/minecraft-server-Proxmox/`, and publishes directly to GitHub Pages.
-
-Live URL: `https://timintech.github.io/minecraft-server-Proxmox/`
+Pages uploads dist/ on main. Keep the canonical base in build.mjs aligned with the project URL. The English guide lives at en/. A project subdirectory cannot set the host's robots.txt. Historical v3 demos and design notes are excluded from the build.

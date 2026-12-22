@@ -40,4 +40,4 @@ Thanks for your interest! This repository contains shell scripts to set up Minec
 
 - Confirm no steps imply local execution.
 - Check that all new/changed behavior is reflected in `SIMULATION.md`.
-- Ensure examples include `chmod +x` before script invocation.
+- Use bash with the script path and any mandatory arguments.

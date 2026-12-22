@@ -8,6 +8,7 @@ Group=minecraft
 WorkingDirectory=/opt/minecraft
 ExecStart=/opt/minecraft/start.sh
 Restart=on-failure
+TimeoutStopSec=120
 UMask=0027
 
 # NOTE: Systemd hardening options to reduce attack surface
@@ -23,9 +24,6 @@ RestrictNamespaces=true
 CapabilityBoundingSet=
 AmbientCapabilities=
 ReadWritePaths=/opt/minecraft
-
-# Optional: set RETAIN_DAYS via Environment or drop-in. Example cleanup after start:
-#ExecStartPost=/bin/bash -lc 'BACKUP_DIR=${BACKUP_DIR:-/var/backups/minecraft}; mkdir -p "$BACKUP_DIR"; find "$BACKUP_DIR" -type f -name "*.tar.gz" -mtime +"${RETAIN_DAYS:-7}" -delete'
 
 [Install]
 WantedBy=multi-user.target

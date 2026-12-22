@@ -1,63 +1,54 @@
 #!/usr/bin/env bash
 set -euo pipefail
-
-repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-test_dir=$(mktemp -d)
-trap 'rm -rf -- "$test_dir"' EXIT
-mkdir -p "$test_dir/bin" "$test_dir/server"
-
-printf 'original jar\n' > "$test_dir/server/server.jar"
-head -c 6000000 /dev/zero > "$test_dir/payload.jar"
-payload_sha=$(sha256sum "$test_dir/payload.jar" | awk '{print $1}')
-
-cat > "$test_dir/bin/curl" <<'MOCK'
-#!/usr/bin/env bash
-set -euo pipefail
-url=${!#}
-if [[ "$url" == */projects/paper ]]; then
-  printf '{"versions":{"1.21":["1.21.1"]}}\n'
-elif [[ "$url" == */builds ]]; then
-  printf '[{"id":1,"channel":"STABLE","downloads":{"server:default":{"url":"https://example.test/server.jar","checksums":{"sha256":"%s"}}}}]\n' "$TEST_SHA"
-else
-  while (($#)); do
-    if [[ "$1" == -o ]]; then
-      cp "$TEST_PAYLOAD" "$2"
-      [[ "${TEST_FAIL_DOWNLOAD:-no}" == no ]] || exit 22
-      exit 0
-    fi
-    shift
-  done
-  exit 1
-fi
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+export PATH="$tmp:$PATH" MINECRAFT_DIR="$tmp/server"
+mkdir server
+printf 'original\n' >server/server.jar
+printf 'world\n' >server/world
+printf 'config\n' >server/server.properties
+mkdir server/previous.saved
+echo preserve >server/previous.saved/server.jar
+truncate -s 6000000 payload
+sha=$(sha256sum payload | cut -d' ' -f1)
+cat > java <<'MOCK'
+#!/bin/bash
+echo "openjdk version \"${JAVA_MAJOR:-25}.0.1\""
 MOCK
-chmod +x "$test_dir/bin/curl"
-
-run_case() {
-  local script=$1 expected_sha=$2 should_succeed=$3 fail_download=${4:-no}
-  printf 'original jar\n' > "$test_dir/server/server.jar"
-  if PATH="$test_dir/bin:$PATH" MINECRAFT_DIR="$test_dir/server" \
-      TEST_PAYLOAD="$test_dir/payload.jar" TEST_SHA="$expected_sha" \
-      TEST_FAIL_DOWNLOAD="$fail_download" \
-      bash "$script" > "$test_dir/output" 2>&1; then
-    [[ "$should_succeed" == yes ]] || { cat "$test_dir/output"; return 1; }
-    cmp "$test_dir/payload.jar" "$test_dir/server/server.jar"
-    [[ $(stat -c '%a' "$test_dir/server/server.jar") == 644 ]]
-  else
-    [[ "$should_succeed" == no ]] || { cat "$test_dir/output"; return 1; }
-    [[ $(cat "$test_dir/server/server.jar") == 'original jar' ]]
-  fi
-  [[ $(find "$test_dir/server" -name 'server.jar.*' | wc -l) == 0 ]]
+cat > curl <<'MOCK'
+#!/bin/bash
+set -eu
+case ${!#} in
+  */26.3/builds)
+    printf '[{"id":99,"channel":"ALPHA"},{"id":1,"channel":"%s","downloads":{"server:default":{"url":"https://fill-data.papermc.io/file","checksums":{"sha256":"%s"}}}}]' "${CHANNEL:-STABLE}" "$SHA" ;;
+  https://fill-data.papermc.io/file)
+    while [[ $1 != -o ]]; do shift; done
+    cp ../payload "$2"
+    exit "${FAIL:-0}" ;;
+  *) exit 22 ;;
+esac
+MOCK
+chmod +x curl java
+update() { bash "$repo/update.sh" 26.3 "$@"; }
+reject() {
+  if update "$@"; then echo "Unexpected success"; exit 1; fi
+  [[ $(cat server/server.jar) == original ]]
+  [[ -z $(find server -name 'server.jar.*') ]]
 }
-
-for script in "$repo_dir/update.sh" "$repo_dir/setup_minecraft.sh" "$repo_dir/setup_minecraft_lxc.sh"; do
-  if [[ "$script" != "$repo_dir/update.sh" ]]; then
-    awk 'index($0, "cat > update.sh <<") == 1 {copy=1; next} copy && /^E2$/ {exit} copy {print}' \
-      "$script" > "$test_dir/generated-update.sh"
-    script="$test_dir/generated-update.sh"
-  fi
-  run_case "$script" "$(printf '0%.0s' {1..64})" no
-  run_case "$script" "$payload_sha" no yes
-  run_case "$script" "$payload_sha" yes
-done
-
-echo '9 update cases passed (bad SHA and failed download preserve JAR; valid JAR replaces it)'
+export SHA="$sha"
+SHA='' reject
+SHA=$(printf '%064d' 0) reject
+CHANNEL=ALPHA reject
+JAVA_MAJOR=21 reject
+FAIL=22 reject
+reject --install
+( flock -n 8; reject ) 8<server
+update
+cmp payload server/server.jar
+update
+[[ $(cat server/previous.????????/server.jar) == original ]]
+[[ $(cat server/previous.saved/server.jar) == preserve ]]
+[[ $(cat server/world) == world && $(cat server/server.properties) == config ]]
+echo "Update protection cases passed"

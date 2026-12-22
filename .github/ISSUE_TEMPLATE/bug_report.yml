@@ -29,7 +29,7 @@ body:
       label: Steps to reproduce
       description: How can we reproduce the problem?
       placeholder: |
-        1. Run `./setup_minecraft.sh`
+        1. Run `bash setup_minecraft.sh 26.3`
         2. See error ...
     validations:
       required: true
@@ -49,7 +49,7 @@ body:
     attributes:
       label: Versions
       description: Proxmox VE, guest OS, and Java version.
-      placeholder: e.g. Proxmox VE 8.2, Debian 12, OpenJDK 21
+      placeholder: e.g. Proxmox VE 8.2, Ubuntu 24.04, OpenJDK 25
     validations:
       required: false
   - type: checkboxes

@@ -2,14 +2,18 @@
 Description=Minecraft Bedrock Server
 After=network-online.target
 Wants=network-online.target
-StartLimitIntervalSec=0
 
 [Service]
 User=minecraft
 Group=minecraft
 WorkingDirectory=/opt/minecraft-bedrock
-ExecStart=/usr/bin/screen -DmS bedrock /bin/bash -lc './start.sh'
-ExecStop=/usr/bin/screen -S bedrock -X quit
+RuntimeDirectory=mc-bedrock
+RuntimeDirectoryMode=0700
+Environment=SCREENDIR=/run/mc-bedrock
+ExecStart=/usr/bin/screen -DmS bedrock ./start.sh
+ExecStop=/usr/bin/screen -S bedrock -X stuff "stop\r"
+ExecStop=/bin/sh -c "while kill -0 $MAINPID 2>/dev/null; do sleep 1; done"
+TimeoutStopSec=120
 Restart=on-failure
 RestartSec=5
 UMask=0027

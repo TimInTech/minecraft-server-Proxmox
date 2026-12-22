@@ -1,0 +1,77 @@
+:root {
+  color-scheme: dark;
+  --sky: #b3e8fa;
+  --green: #a4f885;
+  --orange: #ff884e;
+  --line: #253744;
+  --muted: #b5c5d0;
+  background: #060b10;
+  color: #f6fafb;
+  font: 17px/1.6 system-ui, sans-serif;
+}
+* { box-sizing: border-box }
+body { margin: auto; width: min(1120px, 90%) }
+a { color: inherit; text-underline-offset: .26em }
+a:hover { color: var(--sky) }
+:focus-visible { outline: 3px solid #ffd689; outline-offset: 6px }
+.skip, .status { position: absolute; left: -10000px }
+.skip:focus { left: 5%; background: #060b10; top: 10px; padding: 1em; z-index: 1 }
+header, nav, .brand, .actions, footer, .guide, .warning {
+  display: flex; align-items: center; gap: 1.65rem; flex-wrap: wrap;
+}
+header, footer { padding: 1.35rem 0; justify-content: space-between }
+header, .hero, #start, #guide, .guide { border-bottom: 1px solid var(--line) }
+header a, .actions a, .guide { text-decoration: none; font-weight: 650 }
+.brand { font: bold 1.15rem monospace; gap: .75rem }
+.brand span {
+  width: 26px; height: 26px; background: var(--orange);
+  clip-path: polygon(0 0,100% 0,100% 28%,66% 28%,66% 72%,90% 72%,90% 100%,10% 100%,10% 72%,34% 72%,34% 28%,0 28%);
+}
+nav, footer { font-size: .86rem }
+.lang { border: 1px solid #486077; border-radius: 6px; padding: .3em .7em }
+section { padding: clamp(3rem,7vw,5.6rem) 0 }
+.hero { display: grid; grid-template-columns: 1fr 47%; align-items: center }
+.hero img { width: 100%; height: auto; filter: drop-shadow(0 0 42px #16426566) }
+h1,h2,h3 { letter-spacing: -.045em; line-height: 1.06; margin: .4em 0 }
+h1 { font-size: clamp(2.4rem,5.45vw,4.2rem) }
+h2 { font-size: clamp(2rem,4vw,3rem) }
+h3 { font-size: 1.45rem }
+em { color: var(--sky); font-style: normal }
+p { color: var(--muted); max-width: 70ch; margin: 1em 0 1.5em }
+.hero p { max-width: 46ch; font-size: 1.07rem }
+small, .shell, button { font: 600 .84rem/1.6 ui-monospace, monospace }
+small { color: var(--orange); letter-spacing: .1em; text-transform: uppercase }
+i { display: inline-block; background: var(--orange); width: .68em; height: .68em }
+.actions { margin-top: 2rem; font-size: .93rem }
+.cta { color: #101e17; background: var(--green); box-shadow: 0 5px #448c55; padding: .85rem 1.3rem; border-radius: 6px }
+.cta:hover { background: #c9ffb5; color: #060b10 }
+.warning { background: #231b19; padding: 1rem; margin-bottom: 2rem; gap: 1rem; flex-wrap: nowrap; border-left: 4px solid var(--orange) }
+.warning b { font: bold 1.6rem monospace; color: var(--orange) }
+.shell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; padding: 1rem; background: #020609; border: 1px solid var(--line); border-radius: 8px; margin: 1rem 0 }
+code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; font-weight: 400 }
+button { color: var(--sky); background: #162733; border: 0; padding: .5em .8em; cursor: pointer; border-radius: 4px }
+button:hover { background: #254257 }
+.editions { display: grid; grid-template-columns: 1fr 1fr; gap: 1.35rem }
+article { --accent: var(--green); min-width: 0; display: flex; flex-direction: column; background: #101a23; border-top: 4px solid var(--accent); padding: clamp(1rem,3vw,2rem); border-radius: 10px }
+article + article { --accent: var(--orange) }
+article h3 { font-size: 2rem }
+article small, article a { color: var(--accent) }
+article .shell { margin-top: auto }
+.guide { padding: 1.5rem 0; flex-wrap: nowrap }
+.guide p { margin: 0; font-weight: 400 }
+.guide b { margin-left: auto; font-size: 1.4rem }
+#guide { border: 0; padding-bottom: 2rem }
+footer { color: var(--muted); justify-content: flex-start; padding-bottom: 3rem }
+@media (max-width: 820px) {
+  .hero, .editions { grid-template-columns: 100% }
+  .hero img { max-width: 410px; margin: 2rem auto 0 }
+  h1 { font-size: min(10vw,4rem) }
+  nav { gap: .9rem; flex-wrap: wrap }
+  header { gap: 1rem }
+  .guide { gap: .8rem }
+}
+@media (max-width: 480px) {
+  nav { font-size: .8rem; gap: .7rem }
+  .actions { gap: 1rem; font-size: .86rem }
+  .cta { padding: .8rem }
+}

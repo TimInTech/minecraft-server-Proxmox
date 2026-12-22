@@ -1,222 +1,60 @@
-# 📘 Minecraft Server Control – Commands & Admin Guide (LXC/VM)
+# Server handbook
 
-This guide contains useful commands to manage a Minecraft server (Java or Bedrock Edition) installed via Proxmox LXC container or VM.
+Run shell examples as root **inside the guest** from the reviewed checkout. Use the README foreground launch for the first session. Keep the terminal open. Enter game commands in that console without a slash.
 
----
+| Task | Paper | Bedrock |
+|---|---|---|
+| See available commands | `help` | `help` |
+| List connected players | `list` | `list` |
+| Limit access | `whitelist on`, then `whitelist add PLATZHALTER` | Set `allow-list=true` before launch, then `allowlist add "PLATZHALTER"` |
+| Save and shut down | `stop` | `stop` |
 
-## 📂 Directory Structure
+Replace PLATZHALTER with the exact player name or gamertag. Keep authentication enabled. Check the running build's help before granting any privileges. Plugins and versions can change commands. See [Paper commands](https://docs.papermc.io/paper/reference/commands/) and [Microsoft's Bedrock guide](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/getting-started?view=minecraft-bedrock-stable). Console commands were not exercised in a live world.
 
-```bash
-cd /opt/minecraft         # Java Edition
-cd /opt/minecraft-bedrock # Bedrock Edition
-```
+## Optional systemd service
 
----
-
-## ▶️ Starting the Server
-
-```bash
-cd /opt/minecraft
-./start.sh
-```
-
-To run in the background via `screen`:
+Stop the foreground session first. Check for an existing unit or override with `systemctl cat minecraft.service` (or `minecraft-bedrock.service`). If found, review it separately. For a fresh guest choose the matching file. Run this block once, changing the first line to `unit=minecraft-bedrock.service` for Bedrock.
 
 ```bash
-cd /opt/minecraft
-screen -S minecraft ./start.sh
+unit=minecraft.service
+( set -C; cat "$unit" > "/etc/systemd/system/$unit" ) &&
+  systemctl daemon-reload &&
+  systemctl enable --now "$unit"
+systemctl status "$unit" --no-pager
+journalctl -u "$unit" -n 50 --no-pager
 ```
 
-Reconnect to the session:
+Use `systemctl stop "$unit"` before maintenance and `systemctl start "$unit"` afterwards in the same shell. Check for a clean save and shutdown. `systemctl disable --now "$unit"` undoes autostart. Leave the unit file for review. In restrictive CTs systemd namespace isolation may fail. Check the journal and use a VM if necessary.
+
+Paper logs to the journal and `/opt/minecraft/logs/latest.log`. Its unit has no interactive console. For console administration stop the unit and use the foreground launcher. The Bedrock unit uses a private GNU Screen socket. Attach with `runuser -u minecraft -- env SCREENDIR=/run/mc-bedrock screen -r bedrock`, detach with Ctrl+A then D. Its unit sends `stop` and waits up to 120 seconds. Check shutdown on a disposable world before relying on it.
+
+## Offline maintenance
+
+1. Stop the server, verify it exited and keep it stopped. Record the guest configuration, unit overrides, version and plugin list. Check free space. Include external mounts or linked worlds separately.
+2. Archive the **whole directory**. Use `name=minecraft-bedrock` for Bedrock. Copy the completed archive outside the guest and test restoration before upgrading.
 
 ```bash
-screen -r minecraft
+name=minecraft
+(
+  set -eu
+  umask 077
+  mkdir -p /var/backups
+  archive=$(mktemp "/var/backups/$name.XXXXXXXX.tar.gz")
+  tar -C /opt -czf "$archive" "$name"
+  tar -tzf "$archive" >/dev/null
+  echo "$archive"
+)
 ```
 
-Detach without stopping the server:
+3. **Paper** on a new installation, with Java 25 selected, request a compatible release explicitly. Use the same version for a build-only refresh. Check plugin compatibility and [Paper's update guidance](https://docs.papermc.io/paper/updating/) first.
 
 ```bash
-CTRL + A, then D
+runuser -u minecraft -- /opt/minecraft/update.sh 26.3
 ```
 
----
+The updater locks the directory against the new launcher, requires a stable Fill build and verifies SHA-256 before replacing the JAR. A changed JAR gets a unique `previous.*/server.jar` copy. Keep backups off-host too. Legacy launchers bypass the lock. Never schedule an unattended version jump.
 
-## 🔁 Stopping the Server (from Terminal)
+4. **Bedrock** updates are manual. Install into a separate fresh guest. Copy stopped worlds, packs and player lists into the staging installation, merge properties against new defaults and check ownership. Keep the old guest offline. Test the copy privately before redirecting players.
+5. **Rollback** after any world conversion means restoring the entire pre-update state. Extract the trusted archive into an empty recovery directory on a separate guest, verify its contents and use the matching old runtime and service configuration. Reconcile ownership with the destination minecraft account. Test joining and saving before switching back. Never open upgraded worlds in an older server.
 
-In the screen session with the server running:
-
-```bash
-stop
-```
-
-This cleanly shuts down the server.
-
----
-
-## 📦 Updating the Java (PaperMC) Server
-
-```bash
-cd /opt/minecraft
-./update.sh
-```
-
-Downloads the latest PaperMC version and replaces `server.jar`.
-
----
-
-## ❗ Bedrock Edition Notice
-
-Bedrock **cannot be updated automatically**. Instead, run:
-
-```bash
-cd /opt/minecraft-bedrock
-./bedrock_helper.sh
-```
-
-This script shows the manual download link.
-
----
-
-## ⚙️ Advanced Options
-
-### Adjusting RAM Allocation (Java)
-
-Edit the `start.sh` file:
-
-```bash
-nano /opt/minecraft/start.sh
-```
-
-Example modification:
-
-```bash
-java -Xms4G -Xmx6G -jar server.jar nogui
-```
-
----
-
-## 🧼 Log Files
-
-```bash
-cd /opt/minecraft/logs/
-```
-
----
-
-# 🧠 Useful In-Game Admin Commands
-
-If you're listed as OP (`ops.json`):
-
-```mcfunction
-/gamemode creative
-/give @p minecraft:diamond 64
-/ban <playername>
-```
-
----
-
-## ✅ Grant OP Status (via Console or In-Game)
-
-```bash
-op <playername>
-```
-
-Example:
-
-```bash
-op TimInTech
-```
-
----
-
-## 📜 Frequently Used Commands
-
-| Command                        | Description                          |
-| ------------------------------ | ------------------------------------ |
-| /gamemode creative             | Switches to Creative Mode            |
-| /gamemode survival             | Switches to Survival Mode            |
-| /give @p minecraft\:diamond 64 | Gives 64 diamonds to nearest player  |
-| /time set day                  | Sets time to day                     |
-| /weather clear                 | Clears the weather                   |
-| /tp                            | Teleports player1 to player2         |
-| /teleport @s 100 70 -100       | Teleports you to coordinates (x y z) |
-| /ban                           | Permanently bans a player            |
-| /pardon                        | Unbans a player                      |
-| /kick                          | Kicks player with optional reason    |
-| /stop                          | Shuts down the server                |
-
----
-
-## 🧪 Tips for Enabling Cheats
-
-To use these commands:
-
-* Multiplayer: You must have **OP status**
-* Singleplayer: **Enable cheats** (e.g., via LAN menu)
-
----
-
-## 📁 Editing the `ops.json` File (optional)
-
-Located at:
-
-```bash
-/opt/minecraft/ops.json
-```
-
-Example content:
-
-```json
-[
-  {
-    "uuid": "PLAYER-UUID",
-    "name": "TimInTech",
-    "level": 4,
-    "bypassesPlayerLimit": false
-  }
-]
-```
-
----
-
-# 🎮 Command Blocks (Java & Bedrock)
-
-Command blocks enable automation using Redstone and custom logic.
-
-## 📦 Activation
-
-Enable them in the `server.properties` file:
-
-```properties
-enable-command-block=true
-```
-
----
-
-## 🧩 Example Command Block Uses
-
-| Command                                 | Description                            |
-| --------------------------------------- | -------------------------------------- |
-| /say Welcome to the server!             | Sends a message to all players         |
-| /tp @a 100 65 -100                      | Teleports all players to coordinates   |
-| /effect @p minecraft\:levitation 5 2    | Gives levitation effect for 5 seconds  |
-| /title @a title {"text":"Bossfight!"}   | Displays a title screen to all players |
-| /fill \~-5 \~-1 \~-5 \~5 \~-1 \~5 stone | Fills an area with stone               |
-| /summon minecraft\:zombie \~ \~1 \~     | Spawns a zombie above the block        |
-
----
-
-# 🪨 Bedrock-Specific Commands
-
-| Command                              | Description                    |                                      |
-| ------------------------------------ | ------------------------------ | ------------------------------------ |
-| /setmaxplayers                       | Sets maximum number of players |                                      |
-| /ability  fly \<true                 | false>                         | Enables/disables flying for a player |
-| /structure save                      | Saves a structure              |                                      |
-| /structure load  \~ \~ \~            | Loads a saved structure        |                                      |
-| /event entity @e minecraft\:on\_fire | Triggers an entity event       |                                      |
-| /camera shake @a 3 5                 | Creates a camera shake effect  |                                      |
-
----
-
-Happy crafting and managing your Minecraft server! 🧱
+To retire a guest, disable autostart, remove its firewall and forwarding rules and keep a verified independent recovery copy before decommissioning. No installer deletes backups.

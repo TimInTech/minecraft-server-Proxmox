@@ -1,158 +1,37 @@
-# Simulation Guide – Do not execute locally
+# Deployment notes and migration from v3
 
-This repository contains shell scripts for installing and managing a Minecraft server on Proxmox hosts and guests. In this workspace, we operate in simulation-only mode: do not execute commands here. When asked to run, only show and explain the commands; do not install or modify this machine.
+The installer targets a fresh guest. Use a disposable VM for the first trial. No Proxmox hardware or live world is required for the repository tests.
 
-Quick links:
+| Route | When to choose it | Trade-off |
+|---|---|---|
+| Paper in an Ubuntu VM | Recommended for Java plugins and predictable service isolation | Separate kernel and guest maintenance |
+| Unprivileged LXC (CT) | Lower overhead with a shared kernel | Host restrictions may affect systemd sandboxing |
+| [Manual Vanilla](https://www.minecraft.net/en-us/download/server) | Official Java gameplay, matching Java runtime | Manage downloads and updates yourself |
+| [Fabric](https://fabricmc.net/use/server/) | Modded Java worlds | Match loader, mods and sometimes client versions |
+| [Docker image](https://docker-minecraft-server.readthedocs.io/en/latest/) in a VM | Existing Docker setup with persistent /data and pinned tags | Third-party image lifecycle, permissions and volume backups |
+| [Bedrock Linux](https://www.minecraft.net/en-us/download/server/bedrock) | Bedrock clients | Separate protocol, native x86-64 binary and manual migration |
 
-- Option 1: Java server in VM
-  - chmod +x setup_minecraft.sh
-  - ./setup_minecraft.sh
-  - screen -r minecraft
-- Option 2: Java server in LXC/Container
-  - chmod +x setup_minecraft_lxc.sh
-  - ./setup_minecraft_lxc.sh
-  - screen -r minecraft
-- Option 3: Bedrock server
-  - chmod +x setup_bedrock.sh
-  - ./setup_bedrock.sh
-  - screen -r bedrock
-- Option 4: Update existing Java server (PaperMC)
-  - chmod +x update.sh
-  - ./update.sh
-- Option 5 (optional, Java only): Enable systemd auto-start
-  - sudo cp minecraft.service /etc/systemd/system/minecraft.service
-  - sudo systemctl daemon-reload
-  - sudo systemctl enable --now minecraft
+## Guest boundaries
 
-All commands above are examples for execution on a suitable external host/guest, not in this workspace.
+Both scripts accept Ubuntu 24.04 or 26.04 x86-64. Mojang lists Ubuntu 22.04 or later. Paper also accepts Debian 12/13 with Java 25 selected beforehand if APT lacks the package. These are script gates, not a tested platform matrix. [Paper 26.1+](https://docs.papermc.io/paper/getting-started/) requires Java 25. This updater accepts numeric 26.x versions only. It stops on missing stable metadata, network failures or hash mismatch. The JVM starts with 1 GiB and can use 2 GiB heap. Leave headroom for native memory and the OS.
 
-## What each script does (simulated)
+Installers use APT without a system upgrade, reserve a new directory and create a restricted account. No global screen permission changes. A failure can leave packages, a partial directory and an account. Inspect these before rebuilding the disposable guest. The LXC entry point delegates to the same Java installer. Keep the whole checkout together. Old single-file downloads and embedded v3 updaters are incompatible with this guide.
 
-The descriptions below explain the side effects, created files, and expected outcomes as if the scripts were run on a compatible Debian/Ubuntu system. No commands are executed in this environment.
+Bedrock resolves the Linux ZIP from the [Minecraft download feed](https://net-secondary.web.minecraft-services.net/api/v1.0/download/links), tests ZIP integrity and prints a local digest. The feed supplies no trusted checksum. Set REQUIRE_BEDROCK_SHA=1 and REQUIRED_BEDROCK_SHA256 to an independently trusted lowercase digest for strict verification. Archive extraction runs as minecraft.
 
-### setup_minecraft.sh (VM – Java Edition)
+## Optional host helper for Bedrock
 
-Installs a PaperMC-based Java server under /opt/minecraft.
+Only on an administered Proxmox host, after reviewing the script and accepting the license. Check [pveam](https://pve.proxmox.com/pve-docs/pveam.1.html) and [pct](https://pve.proxmox.com/pve-docs/pct.1.html) against your installation. Reviewed against PVE 9 documentation, never exercised on a host here. Requires an unused ID (example 121), local template storage, local-lvm with 12 GiB free, vmbr0 with DHCP, DNS and internet. The root shell must be in the checkout.
 
-- Packages: apt update/upgrade, installs screen, wget, curl, jq, unzip.
-- Java: attempts OpenJDK 21; if unavailable, falls back to Amazon Corretto 21 via APT keyring.
-- Filesystem: creates /opt/minecraft owned by the invoking user; changes into that directory.
-- Download: queries PaperMC API via curl+jq to get LATEST_VERSION and LATEST_BUILD; downloads server.jar accordingly with SHA256 verification and minimum size >5MB.
-- EULA: writes eula.txt with eula=true.
-- Start script: creates start.sh with auto-sized memory (Xms≈RAM/4, Xmx≈RAM/2; cap ≤16G) and marks it executable.
-- Update script: writes update.sh mirroring the repository version (SHA256 verification, >5 MB minimum size).
-- Runtime prep: ensures `/run/screen` exists (0775, root:utmp), persists it via systemd-tmpfiles, and starts the server as the minecraft user inside a detached GNU screen session.
+```bash
+CTID=121 bash scripts/proxmox_create_ct_bedrock.sh
+pct enter 121
+```
 
-Expected external state after run:
+Enter only after successful creation and confirmation of the CT identity. STORE selects template storage and MEM sets MiB (default 4096). The helper downloads Ubuntu 24.04, creates an unprivileged CT, starts it, copies local scripts and runs setup. No password is generated. On failure check CT ownership, network readiness and package logs. Preserve any partial CT for inspection. Retire only the confirmed new guest through the Proxmox UI after checking its contents.
 
-- Directory /opt/minecraft with files: server.jar, eula.txt, start.sh, update.sh, logs/, world/ (created on first run by server), plugins/ (optional).
-- Listening TCP port 25565 (Java), process run via java in a screen session.
+[Operations, backups and recovery](SERVER_COMMANDS.md)
 
-Common failure points and mitigations:
+## Verification scope
 
-- Network/API: If PaperMC API unreachable or jq missing, download/version resolution fails → verify connectivity and jq installation.
-- Java: If OpenJDK 21 packages are missing, script falls back to Amazon Corretto 21 via its APT repository.
-- Permissions: Ensure user has rights to /opt/minecraft.
-- Memory flags: Adjust -Xms/-Xmx in start.sh to match available RAM.
-
-Idempotency:
-
-- Re-running will overwrite server.jar and start/update scripts. Existing world files remain.
-
-### setup_minecraft_lxc.sh (LXC/Container – Java Edition)
-
-Similar to the VM installer but uses apt without sudo (typical for privileged containers). It:
-
-- Updates packages, installs screen, wget, curl, jq, unzip.
-- Installs OpenJDK 21 or falls back to Amazon Corretto 21 via APT keyring.
-- Sets up /opt/minecraft, downloads latest PaperMC server.jar with SHA256 verification and minimum size >5MB.
-- Accepts EULA and creates start.sh and update.sh.
-- Ensures `/run/screen` exists (0775, root:utmp), persists it via systemd-tmpfiles, and starts screen session minecraft as the minecraft user.
-
-Expected external state:
-
-- /opt/minecraft with server.jar, eula.txt, start.sh, update.sh; screen session; port 25565 open in the container.
-
-Notes for LXC:
-
-- Ensure container has network access and adequate memory/CPU limits.
-- For unprivileged containers, file permissions and Java availability may vary.
-
-### setup_bedrock.sh (VM/CT – Bedrock Edition)
-
-Installs a Bedrock server under /opt/minecraft-bedrock.
-
-- Packages: installs unzip, wget, screen, curl (with sudo).
-- Filesystem: creates /opt/minecraft-bedrock and assigns to the minecraft user.
-- Download: parses Mojang download page for the latest linux ZIP and downloads it after validating Content-Type via HTTP HEAD.
-- Validation: prints archive SHA256, enforces REQUIRED_BEDROCK_SHA256 by default (override with REQUIRE_BEDROCK_SHA=0), tests the ZIP with unzip -tq before extracting; extracts contents and removes ZIP.
-- Start script: creates start.sh to run LD_LIBRARY_PATH=. ./bedrock_server.
-- Runtime prep: ensures `/run/screen` exists (0775, root:utmp), persists it via systemd-tmpfiles, and starts a screen session bedrock running start.sh as the minecraft user.
-
-Expected external state:
-
-- /opt/minecraft-bedrock with bedrock_server and related .so files, server.properties, whitelist.json, permissions.json.
-- Listening UDP port 19132 (Bedrock), process in screen session bedrock.
-
-Failure points:
-
-- Parsing failures if page layout changes; fallback is to visit Mojang URL and download manually.
-- Missing screen or unzip packages → ensure apt installations completed.
-
-### update.sh (Java Edition updater)
-
-Updates PaperMC server.jar to the latest available build.
-
-- Assumes /opt/minecraft as working dir.
-- Uses curl+jq to resolve latest version/build; downloads new server.jar with SHA256 verification and minimum size >5MB.
-- Does not stop the server; best practice is to stop the server, back up, then update.
-
-Safe update flow (suggested): stop server (screen -S minecraft -X stuff 'stop\n'), back up /opt/minecraft, run update.sh, then start start.sh again.
-
-### minecraft.service (Optional systemd unit – Java)
-
-Defines a hardened systemd service to run /opt/minecraft/start.sh as the minecraft user at boot.
-
-- User=minecraft, Group=minecraft, WorkingDirectory=/opt/minecraft, ExecStart=/opt/minecraft/start.sh.
-- Installation (example, do not execute here):
-  - sudo cp minecraft.service /etc/systemd/system/minecraft.service
-  - sudo systemctl daemon-reload
-  - sudo systemctl enable --now minecraft
-
-Includes hardening (NoNewPrivileges, ProtectSystem=full, PrivateTmp, etc.) and limits writes to /opt/minecraft only.
-
-### bedrock_helper.sh
-
-Simple reminder script that prints: "Manual Bedrock update required. Visit official Mojang page to download."
-
-## Networking
-
-- Java Edition: TCP 25565 (default). Expose/forward on Proxmox or your router as needed.
-- Bedrock Edition: UDP 19132 (default). Ensure UDP forwarding and firewall allowances.
-
-## Backups and recovery (high-level)
-
-- Back up /opt/minecraft and /opt/minecraft-bedrock before updates.
-- Use tar archives and retain multiple days; see README for systemd timer or cron examples.
-- To remove a server (cleanup): stop the process (screen -S SESSION_NAME -X stuff 'stop\n'); then remove the /opt directory.
-
-## Risks and safeguards
-
-- Package installation modifies system state; run scripts only on intended hosts.
-- Network downloads from third parties (PaperMC, Mojang) can fail or change.
-- Running as root via systemd is simple but less secure; prefer a dedicated non-root user in production.
-
-## Simulation policy
-
-In this workspace:
-
-- Do not run apt, systemctl, curl against production endpoints for side effects, or any scripts.
-- Provide commands and rationale only. When asked to run, respond with simulated steps and expected outcomes.
-- Documentation and scripts changes should be proposed via PRs, with SIMULATION.md kept up to date.
-
-## Integrity & Firewall
-
-> Integrity: Java downloads are SHA256-verified via PaperMC API with a minimum-size safeguard.  
-> Bedrock checksum is enforced by default. Export `REQUIRED_BEDROCK_SHA256=<sha256>` or set `REQUIRE_BEDROCK_SHA=0` to override.
-
-For Debian 12/13, ensure `/run/screen` exists with `root:utmp` and `0775`. You can persist it via systemd-tmpfiles.
+On 2026-12-22 disposable Ubuntu 24.04 Docker guests installed Paper 26.3 build 277 and Bedrock 1.26.71.1. Repeat setup refused existing data. The [update recording](assets/paper-update.gif) displays actual process output during a separate 26.2 → 26.3 update. The test compared the previous JAR and two sentinel files by digest. No EULA acceptance, game process, playable world, Proxmox provisioning or systemd runtime was tested. The older GIFs and tape text belong to v3 and must not be used as current instructions.
