@@ -19,37 +19,22 @@ Wähle deine Edition, bereite einen frischen Gast vor und starte ins Abenteuer.
 
 ## Wähle deine Welt
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### JAVA EDITION
-
-Ein Zuhause für deine Java-Crew. Nutze **Paper**, entdecke Plugins und baut gemeinsam.
-
-**Paper 26.x** · Java-Clients · TCP 25565
-
-[Mit Java starten ↓](#java--paper)
-
-</td>
-<td width="50%" valign="top">
-
-### BEDROCK EDITION
-
-Hol deine Bedrock-Crew dazu – mit dem offiziellen Dedicated Server für Linux.
-
-**Bedrock** · kompatible Clients · UDP 19132 / 19133
-
-[Mit Bedrock starten ↓](#bedrock--dedicated-server)
-
-</td>
-</tr>
-</table>
+<table><tr>
+<td width="100%"><a href="#java--paper"><img src="assets/readme/java.svg" alt="Java Edition – Paper und Plugins" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="#bedrock--dedicated-server"><img src="assets/readme/bedrock.svg" alt="Bedrock Edition – eigener Server" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="SERVER_COMMANDS.md"><img src="assets/readme/guide.svg" alt="Serverhandbuch – Befehle und Backups" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="SIMULATION.md"><img src="assets/readme/paths.svg" alt="Installationswege – VM und LXC" width="100%"></a></td>
+</tr></table>
 
 Wähle eine **VM** mit eigenem Kernel oder einen **unprivilegierten LXC-Container** als schlankeren Gast. Das Projekt richtet eine Edition pro frischem Linux-Gast ein; Java und Bedrock spielen damit nicht automatisch auf demselben Server zusammen.
 
 > [!IMPORTANT]
 > Verwende einen frischen Gast. Starte die Gast-Installer niemals auf dem Proxmox-Host oder über einem bestehenden Server. Ältere Releases einschließlich v3.0.0 nutzen einen anderen Installationsablauf.
+
+<img src="assets/readme/start-strip.svg" width="100%" alt="Level 01: Vom Spawnpunkt zum Server">
 
 ## Vom Spawnpunkt zum Server
 
@@ -89,6 +74,8 @@ Prüfe [Netzwerk und Spielerliste](docs/BEDROCK_NETWORKING.md) in `/opt/minecraf
 ```bash
 runuser -u minecraft -- /opt/minecraft-bedrock/start.sh
 ```
+
+<img src="assets/readme/night-strip.svg" width="100%" alt="Level 02: Deine erste Nacht">
 
 ## Deine erste Nacht
 

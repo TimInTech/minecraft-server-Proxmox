@@ -19,37 +19,22 @@ Pick your edition, set up a fresh guest and let the adventure begin.
 
 ## Choose your world
 
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### JAVA EDITION
-
-A home for your Java crew. Run **Paper**, explore its plugin ecosystem and build together.
-
-**Paper 26.x** · Java clients · TCP 25565
-
-[Start with Java ↓](#java--paper)
-
-</td>
-<td width="50%" valign="top">
-
-### BEDROCK EDITION
-
-Bring your Bedrock crew along with the official Linux dedicated server.
-
-**Bedrock** · compatible clients · UDP 19132 / 19133
-
-[Start with Bedrock ↓](#bedrock--dedicated-server)
-
-</td>
-</tr>
-</table>
+<table><tr>
+<td width="100%"><a href="#java--paper"><img src="assets/readme/java.svg" alt="Java Edition – Paper and plugins" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="#bedrock--dedicated-server"><img src="assets/readme/bedrock.svg" alt="Bedrock Edition – dedicated server" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="SERVER_COMMANDS.md"><img src="assets/readme/guide.svg" alt="Server handbook – commands and backups" width="100%"></a></td>
+</tr><tr>
+<td width="100%"><a href="SIMULATION.md"><img src="assets/readme/paths.svg" alt="Deployment paths – VM and LXC" width="100%"></a></td>
+</tr></table>
 
 Choose a **VM** for its own kernel or an **unprivileged LXC container** for a lighter guest. This project prepares one edition per fresh Linux guest; it does not combine Java and Bedrock players on one server.
 
 > [!IMPORTANT]
 > Use a fresh guest. Never run these guest installers on the Proxmox host or over an existing server. Older releases, including v3.0.0, use a different installation flow.
+
+<img src="assets/readme/start-strip.svg" width="100%" alt="Level 01: From spawn to server">
 
 ## From spawn to server
 
@@ -89,6 +74,8 @@ Review [network and allowlist settings](docs/BEDROCK_NETWORKING.md) in `/opt/min
 ```bash
 runuser -u minecraft -- /opt/minecraft-bedrock/start.sh
 ```
+
+<img src="assets/readme/night-strip.svg" width="100%" alt="Level 02: Your first night">
 
 ## Your first night
 
