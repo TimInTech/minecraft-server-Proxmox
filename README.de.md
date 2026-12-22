@@ -1,39 +1,61 @@
-<p align="center"><img width="100%" src="assets/realm.svg" alt="Minecraft × Proxmox VE — Java und Bedrock in VM oder LXC"></p>
+<div align="center">
 
-<p align="center"><a href="README.md">English</a> · <a href="https://timintech.github.io/minecraft-server-Proxmox/">Projektseite</a> · <a href="SERVER_COMMANDS.md">Serverhandbuch</a> · <a href="https://github.com/TimInTech/minecraft-server-Proxmox/issues">Issues</a> · <a href="LICENSE">MIT</a></p>
+# DEINE WELT. DEINE REGELN.
 
-# Dein Minecraft-Server auf Proxmox
+### Minecraft Server × Proxmox
 
-Baut gemeinsam eine Welt, die bei dir zu Hause läuft. Die Bash-Skripte bereiten **eine Edition pro frischem Linux-Gast** vor. Den ersten Start steuerst du selbst. Eine VM bringt ihren eigenen Kernel mit. Ein unprivilegierter LXC-Container (CT) teilt den Kernel des Hosts.
+Eine Welt für dich und deine Freunde, direkt in deinem Homelab.<br>
+Wähle deine Edition, bereite einen frischen Gast vor und starte ins Abenteuer.
 
-| | Java Edition | Bedrock Edition |
-|---|---|---|
-| Server | Paper 26.x · Version selbst wählen | Offizieller Linux-Server · aktueller Release |
-| Für wen? | Java-Spieler und Paper-Plugins | Bedrock-Spieler mit Unterstützung für eigene Server |
-| Standardport | TCP 25565 | UDP 19132 (IPv4) · 19133 (IPv6) |
-| Speicherort | `/opt/minecraft` | `/opt/minecraft-bedrock` |
+[Website entdecken](https://timintech.github.io/minecraft-server-Proxmox/) &nbsp; · &nbsp; [English](README.md) &nbsp; · &nbsp; [Serverhandbuch](SERVER_COMMANDS.md)
 
-> [!IMPORTANT]
-> Diese Anleitung gehört zum aktuellen Quellcode. Ältere Releases einschließlich v3.0.0 funktionieren anders. Bestehende Server unangetastet lassen. Gast-Installer niemals auf dem Proxmox-Host starten.
+<img src="assets/readme/world-cover.png" width="100%" alt="Eine schwebende Blockwelt bei Nacht mit gemütlicher Basis, Wald und Wasserfällen">
 
-## Wähle dein Abenteuer
+**BAUE DEINE WELT** &nbsp; / &nbsp; **LADE FREUNDE EIN** &nbsp; / &nbsp; **BEHALTE DIE KONTROLLE**
 
-Java oder Bedrock? Entdecke die Spielwelten und finde den passenden Weg für deinen Server.
+</div>
+
+---
+
+## Wähle deine Welt
 
 <table>
 <tr>
-<td width="50%"><a href="#java-edition"><img src="assets/readme/java.svg" alt="Java Edition – Paper und Plugins" width="100%"></a></td>
-<td width="50%"><a href="#bedrock-edition"><img src="assets/readme/bedrock.svg" alt="Bedrock Edition – eigener Server" width="100%"></a></td>
-</tr>
-<tr>
-<td width="50%"><a href="SERVER_COMMANDS.md"><img src="assets/readme/guide.svg" alt="Serverhandbuch – Konsole, Zugriff und Backups" width="100%"></a></td>
-<td width="50%"><a href="SIMULATION.md"><img src="assets/readme/paths.svg" alt="Wähle deinen Weg – VM, LXC und Installationsmöglichkeiten" width="100%"></a></td>
+<td width="50%" valign="top">
+
+### JAVA EDITION
+
+Ein Zuhause für deine Java-Crew. Nutze **Paper**, entdecke Plugins und baut gemeinsam.
+
+**Paper 26.x** · Java-Clients · TCP 25565
+
+[Mit Java starten ↓](#java--paper)
+
+</td>
+<td width="50%" valign="top">
+
+### BEDROCK EDITION
+
+Hol deine Bedrock-Crew dazu – mit dem offiziellen Dedicated Server für Linux.
+
+**Bedrock** · kompatible Clients · UDP 19132 / 19133
+
+[Mit Bedrock starten ↓](#bedrock--dedicated-server)
+
+</td>
 </tr>
 </table>
 
-## Spawnpunkt
+Wähle eine **VM** mit eigenem Kernel oder einen **unprivilegierten LXC-Container** als schlankeren Gast. Das Projekt richtet eine Edition pro frischem Linux-Gast ein; Java und Bedrock spielen damit nicht automatisch auf demselben Server zusammen.
 
-Empfohlen sind **Ubuntu 24.04 LTS x86-64**, 2 vCPUs, mindestens 4 GiB RAM und Platz für Welt und Backups. Du brauchst im Gast eine Root-Shell, Git, Bash, DNS und ausgehenden Zugriff auf APT und HTTPS. Halte die Spielports zunächst privat. Lies vor Download und Nutzung die [Minecraft-EULA](https://www.minecraft.net/en-us/eula). Fahre nur fort, wenn du zustimmst.
+> [!IMPORTANT]
+> Verwende einen frischen Gast. Starte die Gast-Installer niemals auf dem Proxmox-Host oder über einem bestehenden Server. Ältere Releases einschließlich v3.0.0 nutzen einen anderen Installationsablauf.
+
+## Vom Spawnpunkt zum Server
+
+**Deine Startausrüstung:** Ubuntu 24.04 LTS x86-64, 2 vCPUs, mindestens 4 GiB RAM, Platz für Welt und Backups sowie eine Root-Shell im Gast mit Git, Bash, DNS und ausgehendem APT-/HTTPS-Zugriff. Halte die Spielports zunächst privat. Lies vor Download und Nutzung die [Minecraft-EULA](https://www.minecraft.net/en-us/eula) und fahre nur fort, wenn du zustimmst.
+
+Klon das vollständige Projekt im Gast und sieh dir die Dateien an:
 
 ```bash
 git clone https://github.com/TimInTech/minecraft-server-Proxmox.git
@@ -41,9 +63,7 @@ cd minecraft-server-Proxmox
 git rev-parse --short HEAD
 ```
 
-Prüfe die Dateien und lass sie zusammen im Projektordner. Wähle **einen** der beiden Wege.
-
-<a id="java-edition"></a>
+Lass die Skripte zusammen im Projektordner und wähle **einen** Installer pro Gast. Beide lassen den Server gestoppt.
 
 ### Java · Paper
 
@@ -51,14 +71,12 @@ Prüfe die Dateien und lass sie zusammen im Projektordner. Wähle **einen** der 
 bash setup_minecraft.sh 26.3
 ```
 
-Für 26.3 war bei der Prüfung ein stabiler Build verfügbar. Wähle passend zu deinem Client. Der Installer benötigt Java 25 und versucht bei Bedarf das OpenJDK-Paket der Distribution zu installieren. Nach Zustimmung zur EULA legst du einmalig die Zustimmungsdatei an und startest im Vordergrund.
+Version 26.3 ist ein Beispiel, für das bei der Prüfung ein stabiler Build verfügbar war. Wähle passend zu deinen Clients. Der Installer benötigt Java 25 und versucht bei Bedarf das OpenJDK-Paket der Distribution zu installieren. Nach Zustimmung zur EULA legst du einmalig die Zustimmungsdatei an und startest im Vordergrund:
 
 ```bash
 runuser -u minecraft -- bash -c 'set -C; echo eula=true > /opt/minecraft/eula.txt' &&
   runuser -u minecraft -- /opt/minecraft/start.sh
 ```
-
-<a id="bedrock-edition"></a>
 
 ### Bedrock · Dedicated Server
 
@@ -66,28 +84,40 @@ runuser -u minecraft -- bash -c 'set -C; echo eula=true > /opt/minecraft/eula.tx
 bash setup_bedrock.sh
 ```
 
-Prüfe vor dem Start [Netzwerk und Spielerliste](docs/BEDROCK_NETWORKING.md) in `/opt/minecraft-bedrock/server.properties`.
+Prüfe [Netzwerk und Spielerliste](docs/BEDROCK_NETWORKING.md) in `/opt/minecraft-bedrock/server.properties` und starte dann im Vordergrund:
 
 ```bash
 runuser -u minecraft -- /opt/minecraft-bedrock/start.sh
 ```
 
-## Die erste Nacht
+## Deine erste Nacht
 
-Warte, bis die Konsole den Start bestätigt. Verbinde dich über die **IP des Gasts** und den Port deiner Edition. Beende den Server vor dem Schließen über `stop` in der Serverkonsole. Beim nächsten Start reicht die jeweilige `runuser`-Zeile mit `start.sh`.
+Warte, bis die Konsole den Start bestätigt. Verbinde dich über die **IP des Gasts** und den Port deiner Edition. Gib vor dem Schließen `stop` in der Serverkonsole ein. Für weitere Starts genügt der jeweilige `runuser`-Befehl mit `start.sh`.
 
-| Nächstes Ziel | Anleitung auf Englisch |
+| Dein nächster Schritt | Hier geht's weiter |
 |---|---|
-| Zugriff begrenzen, Logs prüfen oder systemd aktivieren | [Betrieb](SERVER_COMMANDS.md) |
+| Server steuern, Zugriff begrenzen oder systemd aktivieren | [Serverhandbuch](SERVER_COMMANDS.md) |
 | Welt sichern, aktualisieren oder wiederherstellen | [Offline-Wartung](SERVER_COMMANDS.md#offline-maintenance) |
-| Docker, Vanilla und Mods vergleichen oder Bedrock-CT erstellen | [Installation](SIMULATION.md) |
+| Docker, Vanilla, Mods oder den Bedrock-CT-Helfer entdecken | [Installationswege](SIMULATION.md) |
+| Ein echtes Offline-Update im Testcontainer ansehen | [Update-GIF abspielen](assets/paper-update.gif) |
 
-### Ein echtes Update ansehen
+Die Aufnahme zeigt Paper 26.2 → 26.3; die vorherige JAR und zwei Testdateien blieben erhalten. Weltkonvertierung und Proxmox-Betrieb sind damit nicht getestet. Updates und Backups werden nicht automatisch geplant.
 
-[GIF einmal abspielen](assets/paper-update.gif) · Live-Ausgabe aus einem temporären Docker-Container mit Ubuntu 24.04. Beim Wechsel von Paper 26.2 auf 26.3 blieben die alte JAR und zwei Testdateien erhalten. Der Server blieb gestoppt. Weltkonvertierung und Proxmox-Betrieb sind damit ungeprüft.
+<details>
+<summary><strong>Etwas funktioniert nicht?</strong></summary>
 
-## Fehlersuche
+Das Setup stoppt bei einem vorhandenen Zielordner oder `minecraft`-Konto, auch nach einem Teilfehler. Prüfe vorhandene Daten, bevor du einen Testgast neu aufsetzt. Fehlt ein stabiler Build oder eine Prüfsumme, prüfe die gewählte Version und [Paper-Downloads](https://docs.papermc.io/misc/downloads-service/).
 
-Vorhandene Konten oder Zielordner stoppen das Setup auch nach einem Teilfehler. Prüfe ihren Inhalt, bevor du den Testgast neu aufsetzt. Fehlt ein stabiler Build oder eine Prüfsumme, prüfe [Paper-Downloads](https://docs.papermc.io/misc/downloads-service/) und Versionswahl. Updates und Backups planst du selbst.
+</details>
 
-[Mitmachen](CONTRIBUTING.md) · [Sicherheit](SECURITY.md) · [TimInTech](https://github.com/TimInTech)
+---
+
+<div align="center">
+
+**Für die Welt, die du erschaffen willst.**
+
+[Website](https://timintech.github.io/minecraft-server-Proxmox/) · [Mitmachen](CONTRIBUTING.md) · [Sicherheit](SECURITY.md) · [MIT-Lizenz](LICENSE) · [TimInTech](https://github.com/TimInTech)
+
+Ein unabhängiges Community-Projekt ohne Verbindung zu Mojang, Microsoft oder Proxmox.
+
+</div>

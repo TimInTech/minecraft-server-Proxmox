@@ -1,39 +1,61 @@
-<p align="center"><img width="100%" src="assets/realm.svg" alt="Minecraft × Proxmox VE — Java and Bedrock in a VM or LXC"></p>
+<div align="center">
 
-<p align="center"><a href="README.de.md">Deutsch</a> · <a href="https://timintech.github.io/minecraft-server-Proxmox/">Project site</a> · <a href="SERVER_COMMANDS.md">Server handbook</a> · <a href="https://github.com/TimInTech/minecraft-server-Proxmox/issues">Issues</a> · <a href="LICENSE">MIT</a></p>
+# YOUR WORLD. YOUR RULES.
 
-# Your own Minecraft server on Proxmox
+### Minecraft Server × Proxmox
 
-Build a world for your crew. These Bash scripts prepare **one edition per fresh Linux guest** and leave the first launch to you. Choose a VM for a separate kernel or an unprivileged LXC container (CT) for a lighter guest.
+A world for your friends, running in your own homelab.<br>
+Pick your edition, set up a fresh guest and let the adventure begin.
 
-| | Java Edition | Bedrock Edition |
-|---|---|---|
-| Server | Paper 26.x · choose your version | Official Linux dedicated server · latest release |
-| Best for | Java clients and Paper plugins | Bedrock clients with custom server support |
-| Default connection | TCP 25565 | UDP 19132 (IPv4) · 19133 (IPv6) |
-| Save location | `/opt/minecraft` | `/opt/minecraft-bedrock` |
+[Explore the website](https://timintech.github.io/minecraft-server-Proxmox/) &nbsp; · &nbsp; [Deutsch](README.de.md) &nbsp; · &nbsp; [Server handbook](SERVER_COMMANDS.md)
 
-> [!IMPORTANT]
-> This guide follows the repository checkout. Older releases, including v3.0.0, use a different flow. Keep existing servers intact. Never run a guest installer on the Proxmox host.
+<img src="assets/readme/world-cover.png" width="100%" alt="A floating block-built world at night, with a welcoming base, forest and waterfalls">
 
-## Choose your adventure
+**BUILD YOUR WORLD** &nbsp; / &nbsp; **INVITE YOUR FRIENDS** &nbsp; / &nbsp; **KEEP IT YOURS**
 
-Java or Bedrock? Pick a world and find the right path for your server.
+</div>
+
+---
+
+## Choose your world
 
 <table>
 <tr>
-<td width="50%"><a href="#java-edition"><img src="assets/readme/java.svg" alt="Java Edition – Paper and plugins" width="100%"></a></td>
-<td width="50%"><a href="#bedrock-edition"><img src="assets/readme/bedrock.svg" alt="Bedrock Edition – dedicated server" width="100%"></a></td>
-</tr>
-<tr>
-<td width="50%"><a href="SERVER_COMMANDS.md"><img src="assets/readme/guide.svg" alt="Server handbook – console, access and backups" width="100%"></a></td>
-<td width="50%"><a href="SIMULATION.md"><img src="assets/readme/paths.svg" alt="Choose your path – VM, LXC and deployment options" width="100%"></a></td>
+<td width="50%" valign="top">
+
+### JAVA EDITION
+
+A home for your Java crew. Run **Paper**, explore its plugin ecosystem and build together.
+
+**Paper 26.x** · Java clients · TCP 25565
+
+[Start with Java ↓](#java--paper)
+
+</td>
+<td width="50%" valign="top">
+
+### BEDROCK EDITION
+
+Bring your Bedrock crew along with the official Linux dedicated server.
+
+**Bedrock** · compatible clients · UDP 19132 / 19133
+
+[Start with Bedrock ↓](#bedrock--dedicated-server)
+
+</td>
 </tr>
 </table>
 
-## Spawn point
+Choose a **VM** for its own kernel or an **unprivileged LXC container** for a lighter guest. This project prepares one edition per fresh Linux guest; it does not combine Java and Bedrock players on one server.
 
-Start with **Ubuntu 24.04 LTS x86-64**, 2 vCPUs, at least 4 GiB RAM and space for the world and backups. Use a root shell in the guest with Git, Bash, DNS and outbound access to APT and HTTPS. Keep inbound game ports private. Read the [Minecraft EULA](https://www.minecraft.net/en-us/eula) before downloading or running the software. Proceed only if you agree.
+> [!IMPORTANT]
+> Use a fresh guest. Never run these guest installers on the Proxmox host or over an existing server. Older releases, including v3.0.0, use a different installation flow.
+
+## From spawn to server
+
+**Your starting gear:** Ubuntu 24.04 LTS x86-64, 2 vCPUs, at least 4 GiB RAM, storage for the world and backups, and a root shell in the guest with Git, Bash, DNS and outbound APT/HTTPS access. Keep game ports private at first. Read the [Minecraft EULA](https://www.minecraft.net/en-us/eula) before downloading or running the software; proceed only if you agree.
+
+Clone and review the complete project inside the guest:
 
 ```bash
 git clone https://github.com/TimInTech/minecraft-server-Proxmox.git
@@ -41,9 +63,7 @@ cd minecraft-server-Proxmox
 git rev-parse --short HEAD
 ```
 
-Review the checkout first. Keep the scripts together. Choose **one** path below.
-
-<a id="java-edition"></a>
+Keep the scripts together and choose **one** installer per guest. Both leave the server stopped.
 
 ### Java · Paper
 
@@ -51,14 +71,12 @@ Review the checkout first. Keep the scripts together. Choose **one** path below.
 bash setup_minecraft.sh 26.3
 ```
 
-26.3 is an example with a stable build at review time. Match your client. The installer requires Java 25 and tries the distribution's OpenJDK package. After accepting the EULA, create the consent file once and launch in the foreground.
+Version 26.3 is an example with a stable build at review time; select one compatible with your clients. The installer requires Java 25 and tries the distribution's OpenJDK package. After accepting the EULA, create the consent file once and start in the foreground:
 
 ```bash
 runuser -u minecraft -- bash -c 'set -C; echo eula=true > /opt/minecraft/eula.txt' &&
   runuser -u minecraft -- /opt/minecraft/start.sh
 ```
-
-<a id="bedrock-edition"></a>
 
 ### Bedrock · Dedicated Server
 
@@ -66,28 +84,40 @@ runuser -u minecraft -- bash -c 'set -C; echo eula=true > /opt/minecraft/eula.tx
 bash setup_bedrock.sh
 ```
 
-Review [network and allowlist settings](docs/BEDROCK_NETWORKING.md) in `/opt/minecraft-bedrock/server.properties` before launch.
+Review [network and allowlist settings](docs/BEDROCK_NETWORKING.md) in `/opt/minecraft-bedrock/server.properties`, then start in the foreground:
 
 ```bash
 runuser -u minecraft -- /opt/minecraft-bedrock/start.sh
 ```
 
-## First night
+## Your first night
 
-Wait for the console to finish loading. Join using the **guest IP** and your edition's port. Enter `stop` in the server console before closing it. For the next launch use just the corresponding `runuser` line ending in `start.sh`.
+Wait for the console to finish loading, then join using your **guest IP** and the port for your edition. Enter `stop` in the server console before closing it. For subsequent launches, use the matching `runuser` command ending in `start.sh`.
 
-| Next move | Guide |
+| Your next move | Where to go |
 |---|---|
-| Limit access, inspect logs or enable systemd | [Operations](SERVER_COMMANDS.md) |
-| Back up a world, update or restore | [Offline maintenance](SERVER_COMMANDS.md#offline-maintenance) |
-| Compare Docker, Vanilla and mods or create a Bedrock CT | [Deployment notes](SIMULATION.md) |
+| Control the server, limit access or enable systemd | [Server handbook](SERVER_COMMANDS.md) |
+| Back up your world, update or restore | [Offline maintenance](SERVER_COMMANDS.md#offline-maintenance) |
+| Explore Docker, Vanilla, mods or the Bedrock CT helper | [Deployment options](SIMULATION.md) |
+| Watch a real offline Paper update in a disposable container | [Play the update GIF](assets/paper-update.gif) |
 
-### Watch a real update
+The recording shows Paper 26.2 → 26.3, preserving the previous JAR and two test files. It does not show world conversion or a Proxmox test. Updates and backups are not scheduled automatically.
 
-[Play the one-shot GIF](assets/paper-update.gif) · Live command output from a disposable Ubuntu 24.04 Docker container. Paper 26.2 → 26.3 preserved the old JAR and two test files. The server stayed offline. No world conversion or Proxmox test is shown.
+<details>
+<summary><strong>Something not working?</strong></summary>
 
-## Troubleshooting
+Setup refuses an existing target directory or `minecraft` account, even after a partial run. Inspect existing data before rebuilding a disposable guest. If a stable build or checksum is missing, check the selected version and [Paper downloads](https://docs.papermc.io/misc/downloads-service/).
 
-An existing account or directory stops setup, even after a partial run. Inspect it before deciding whether to rebuild the disposable guest. Missing stable build or checksum? Check [Paper downloads](https://docs.papermc.io/misc/downloads-service/) and the selected version. No background updater or backup schedule is installed.
+</details>
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [TimInTech](https://github.com/TimInTech)
+---
+
+<div align="center">
+
+**Built for the world you want to make.**
+
+[Website](https://timintech.github.io/minecraft-server-Proxmox/) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE) · [TimInTech](https://github.com/TimInTech)
+
+An independent community project, not affiliated with Mojang, Microsoft or Proxmox.
+
+</div>
